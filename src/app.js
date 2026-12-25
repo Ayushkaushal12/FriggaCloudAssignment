@@ -6,6 +6,7 @@ import developerRoutes from './routes/developerRoutes.js';
 import taskRoutes from './routes/taskRoutes.js';
 import analyticsRoutes from './routes/analyticsRoutes.js';
 import { notFound, errorHandler } from './middleware/errorHandler.js';
+import { requireDatabaseConnection } from './middleware/databaseMiddleware.js';
 
 const app = express();
 
@@ -31,6 +32,12 @@ app.get('/', (req, res) => {
 
 // API routes
 app.use('/api/health', healthRoutes);
+app.use('/api/auth', requireDatabaseConnection);
+app.use('/api/developers', requireDatabaseConnection);
+app.use('/api/tasks', requireDatabaseConnection);
+app.use('/api/dashboard', requireDatabaseConnection);
+app.use('/api/workload', requireDatabaseConnection);
+app.use('/api/recommendations', requireDatabaseConnection);
 app.use('/api/auth', authRoutes);
 app.use('/api/developers', developerRoutes);
 app.use('/api/tasks', taskRoutes);
