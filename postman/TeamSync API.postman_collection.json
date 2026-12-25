@@ -1,0 +1,331 @@
+{
+  "info": {
+    "_postman_id": "1713a69c-e85c-4b44-ac73-629eaab1fa2e",
+    "name": "TeamSync API",
+    "description": "CRUD and analytics API checks. Set token to an admin JWT before running.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000" },
+    { "key": "token", "value": "" },
+    { "key": "developerId", "value": "" },
+    { "key": "taskId", "value": "" },
+    { "key": "testDeveloperEmail", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "GET developers",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "bearer",
+          "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+        },
+        "url": "{{baseUrl}}/api/developers"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Lists developers', function () {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().developers).to.be.an('array');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "POST developer",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "bearer",
+          "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+        },
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Postman API Developer\",\n  \"email\": \"{{testDeveloperEmail}}\",\n  \"role\": \"developer\",\n  \"skills\": [\"React\", \"Node.js\"],\n  \"weeklyCapacity\": 40,\n  \"availability\": \"available\"\n}"
+        },
+        "url": "{{baseUrl}}/api/developers"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('testDeveloperEmail', 'postman-' + Date.now() + '@teamsync.local');"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Creates a developer', function () {",
+              "  pm.response.to.have.status(201);",
+              "  const developer = pm.response.json().developer;",
+              "  pm.expect(developer).not.to.have.property('password');",
+              "  pm.collectionVariables.set('developerId', developer._id);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "PUT developer",
+      "request": {
+        "method": "PUT",
+        "auth": {
+          "type": "bearer",
+          "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+        },
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"weeklyCapacity\": 36,\n  \"skills\": [\"React\", \"Node.js\", \"Testing\"]\n}"
+        },
+        "url": "{{baseUrl}}/api/developers/{{developerId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Updates the developer', function () {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().developer.weeklyCapacity).to.eql(36);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET tasks",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "bearer",
+          "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+        },
+        "url": "{{baseUrl}}/api/tasks"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Lists tasks with developer references populated', function () {",
+              "  pm.response.to.have.status(200);",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.tasks).to.be.an('array');",
+              "  if (body.tasks.length && body.tasks[0].assignedTo) {",
+              "    pm.expect(body.tasks[0].assignedTo).to.have.property('name');",
+              "  }",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "POST task",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "bearer",
+          "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+        },
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Postman API task\",\n  \"description\": \"Exercise task creation and assignment.\",\n  \"assignedTo\": \"{{developerId}}\",\n  \"requiredSkills\": [\"React\"],\n  \"estimatedHours\": 4,\n  \"priority\": \"Medium\",\n  \"status\": \"Pending\",\n  \"deadline\": \"2030-01-01T12:00:00.000Z\"\n}"
+        },
+        "url": "{{baseUrl}}/api/tasks"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Creates and populates a task', function () {",
+              "  pm.response.to.have.status(201);",
+              "  const task = pm.response.json().task;",
+              "  pm.expect(task.assignedTo).to.have.property('name');",
+              "  pm.collectionVariables.set('taskId', task._id);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "PUT task",
+      "request": {
+        "method": "PUT",
+        "auth": {
+          "type": "bearer",
+          "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+        },
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"In Progress\"\n}"
+        },
+        "url": "{{baseUrl}}/api/tasks/{{taskId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Updates a task', function () {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().task.status).to.eql('In Progress');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET dashboard",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "bearer",
+          "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+        },
+        "url": "{{baseUrl}}/api/dashboard"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Returns dashboard totals', function () {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().summary).to.have.property('totalTasks');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET workload",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "bearer",
+          "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+        },
+        "url": "{{baseUrl}}/api/workload"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Returns workload and capacity metrics', function () {",
+              "  pm.response.to.have.status(200);",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.workload).to.be.an('array');",
+              "  if (body.workload.length) {",
+              "    pm.expect(body.workload[0]).to.have.property('utilizationPercent');",
+              "  }",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET recommendations",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "bearer",
+          "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+        },
+        "url": "{{baseUrl}}/api/recommendations"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Returns assignment recommendations', function () {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().recommendations).to.be.an('array');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "DELETE task",
+      "request": {
+        "method": "DELETE",
+        "auth": {
+          "type": "bearer",
+          "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+        },
+        "url": "{{baseUrl}}/api/tasks/{{taskId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Deletes the task', function () {",
+              "  pm.response.to.have.status(200);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "DELETE developer",
+      "request": {
+        "method": "DELETE",
+        "auth": {
+          "type": "bearer",
+          "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+        },
+        "url": "{{baseUrl}}/api/developers/{{developerId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Deletes the developer after its task is removed', function () {",
+              "  pm.response.to.have.status(200);",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
